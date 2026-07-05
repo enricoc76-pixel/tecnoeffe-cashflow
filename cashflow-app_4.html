@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tecnoeffe — Cashflow 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#1F3864; --navy-light:#2E5395; --teal:#2E8B7A; --red:#D9534F;
+    --gold:#C9A227; --cream:#FBF3DC; --zebra:#F2F5FA; --border:#E1E6ED;
+    --text:#1F2937; --muted:#6B7280; --bg:#F6F7FB;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Segoe UI",Calibri,Arial,sans-serif;background:var(--bg);color:var(--text);}
+  header{background:var(--navy);color:#fff;padding:16px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+  header h1{font-size:1.15rem;margin:0;font-weight:600;}
+  header h1 span{color:var(--gold);}
+  nav{display:flex;gap:6px;background:rgba(255,255,255,.08);padding:4px;border-radius:10px;}
+  nav button{background:transparent;border:none;color:#fff;padding:9px 18px;border-radius:8px;cursor:pointer;font-size:.92rem;font-weight:500;opacity:.75;transition:.15s;}
+  nav button.active{background:#fff;color:var(--navy);opacity:1;}
+  nav button:hover{opacity:1;}
+  .toolbar{display:flex;gap:8px;}
+  .btn{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:.85rem;}
+  .btn:hover{background:rgba(255,255,255,.12);}
+  .btn.solid{background:var(--gold);border-color:var(--gold);color:#3a2f05;font-weight:600;}
+  main{max-width:1280px;margin:0 auto;padding:22px 28px 60px;}
+  .tab{display:none;}
+  .tab.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+  .card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin-bottom:20px;box-shadow:0 1px 2px rgba(16,24,40,.04);}
+  .card h2{margin:0 0 14px;font-size:1rem;color:var(--navy);}
+  .banner{background:#FFF7E6;border:1px solid #F3D98B;color:#7A5B00;padding:10px 16px;border-radius:10px;font-size:.85rem;margin-bottom:18px;}
+  table{width:100%;border-collapse:collapse;font-size:.86rem;}
+  th,td{padding:8px 10px;border:1px solid var(--border);text-align:right;white-space:nowrap;}
+  th:first-child,td:first-child{text-align:left;}
+  thead th{background:var(--navy-light);color:#fff;font-weight:600;}
+  tbody tr:nth-child(even){background:var(--zebra);}
+  tbody tr.total-row{background:#DCE6F1;font-weight:700;}
+  td.neg{color:var(--red);}
+  td.label-col{background:var(--cream);font-weight:600;color:var(--navy);}
+  .table-scroll{overflow-x:auto;}
+  .kpis{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px;}
+  .kpi{flex:1;min-width:150px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 16px;}
+  .kpi .lbl{font-size:.78rem;color:var(--muted);margin-bottom:4px;}
+  .kpi .val{font-size:1.35rem;font-weight:700;color:var(--navy);}
+  .kpi.pos .val{color:var(--teal);}
+  .kpi.negv .val{color:var(--red);}
+  .month-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;}
+  .month-tabs button{padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:.82rem;color:var(--text);}
+  .month-tabs button.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:820px){.cols2{grid-template-columns:1fr;}}
+  .sublabel{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:14px 0 6px;font-weight:700;}
+  .sublabel:first-child{margin-top:0;}
+  form.add-form{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);}
+  form.add-form .field{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted);}
+  form.add-form input,form.add-form select{padding:8px 10px;border-radius:8px;border:1px solid var(--border);font-size:.85rem;min-width:120px;}
+  form.add-form button{background:var(--navy);color:#fff;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:600;font-size:.85rem;}
+  form.add-form button:hover{background:var(--navy-light);}
+  .chart-wrap{position:relative;height:380px;}
+  .row-total{font-weight:700;}
+  .empty-note{color:var(--muted);font-style:italic;font-size:.85rem;padding:8px 0;}
+  td.del-col{width:32px;padding:4px;text-align:center;}
+  .del-btn{background:transparent;border:none;color:var(--muted);font-size:1.1rem;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px;}
+  .del-btn:hover{background:#FDECEA;color:var(--red);}
+  footer{text-align:center;color:var(--muted);font-size:.78rem;padding:20px;}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 20px;border-radius:8px;font-size:.85rem;opacity:0;pointer-events:none;transition:.25s;}
+  #toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Tecnoeffe di Caressa Enrico — <span>Cashflow 2026</span></h1>
+  <nav>
+    <button data-tab="dashboard" class="active">Dashboard</button>
+    <button data-tab="movimenti">Movimenti</button>
+    <button data-tab="vendite">Vendite</button>
+  </nav>
+  <div class="toolbar">
+    <button class="btn" id="importBtn">Importa JSON</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+    <button class="btn solid" id="exportBtn">Esporta JSON</button>
+  </div>
+</header>
+
+<main>
+  <div class="banner">
+    I dati mostrati vengono dal file Excel al momento della creazione di questa app. Le voci che aggiungi qui restano solo in questa pagina finché è aperta: <strong>non</strong> si salvano da sole e <strong>non</strong> tornano nel file Excel. Usa "Esporta JSON" prima di chiudere la scheda per non perdere le aggiunte, e "Importa JSON" per ricaricarle in una sessione successiva.
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <section class="tab active" id="tab-dashboard">
+    <div class="kpis" id="dashKpis"></div>
+    <div class="card">
+      <h2>Entrate, Uscite e Variazione saldo — 2026</h2>
+      <div class="chart-wrap"><canvas id="chartMain"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Riepilogo mensile</h2>
+      <div class="table-scroll" id="dashTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- MOVIMENTI TAB -->
+  <section class="tab" id="tab-movimenti">
+    <div class="month-tabs" id="monthTabs"></div>
+    <div class="kpis" id="movKpis"></div>
+    <div class="cols2">
+      <div class="card">
+        <h2>Uscite</h2>
+        <div id="usciteList"></div>
+        <form class="add-form" id="formUscita">
+          <div class="field"><label>Descrizione</label><input type="text" name="desc" required></div>
+          <div class="field"><label>Importo €</label><input type="number" step="0.01" name="amount" required></div>
+          <div class="field"><label>Tipo</label>
+            <select name="kind"><option value="uscita">Uscita</option><option value="ritenuta">Ritenuta</option></select>
+          </div>
+          <button type="submit">+ Aggiungi uscita</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Entrate</h2>
+        <div id="entrateList"></div>
+        <form class="add-form" id="formEntrata">
+          <div class="field"><label>Descrizione</label><input type="text" name="desc" required></div>
+          <div class="field"><label>Importo €</label><input type="number" step="0.01" name="amount" required></div>
+          <button type="submit">+ Aggiungi entrata</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- VENDITE TAB -->
+  <section class="tab" id="tab-vendite">
+    <div class="kpis" id="venditeKpis"></div>
+    <div class="card">
+      <h2>Clienti</h2>
+      <div class="table-scroll" id="venditeTableWrap"></div>
+      <form class="add-form" id="formCliente">
+        <div class="field"><label>Cliente</label><input type="text" name="cliente" required></div>
+        <div class="field"><label>Totale €</label><input type="number" step="0.01" name="totale" required></div>
+        <div class="field"><label>1° Acconto €</label><input type="number" step="0.01" name="acconto1"></div>
+        <button type="submit">+ Aggiungi cliente</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>Tecnoeffe di Caressa Enrico — dashboard generata dal file Excel Conto ditta 2026</footer>
+<div id="toast"></div>
+
+<script>
+const DATA = {"months": {"GENNAIO": {"label": "Gennaio", "uscite_tot": 26033.13, "entrate_tot": 28506.96, "liquidita": 2473.83, "profitto": 2473.83, "ritenute_tot": 1510.49, "uscite": [{"desc": "Righi", "amount": 4113.02}, {"desc": "Roverplastik", "amount": 233.41}, {"desc": "Roverplastik", "amount": 1702.79}, {"desc": "Roverplastik", "amount": 126.25}, {"desc": "Roverplastik", "amount": 461.57}, {"desc": "Gasperotti", "amount": 116.61}, {"desc": "Trasporti", "amount": 494.1}, {"desc": "Castelli", "amount": 1841.11}, {"desc": "Conto cointestato", "amount": 1500}, {"desc": "Canone carta", "amount": 13}, {"desc": "Andrea", "amount": 1650}, {"desc": "Benzina", "amount": 89.19}, {"desc": "Conto cointestato", "amount": 2100}, {"desc": "Ferrari", "amount": 324.86}, {"desc": "Commissioni", "amount": 0.12}, {"desc": "CC", "amount": 1255.81}, {"desc": "Flessya", "amount": 2269.58}, {"desc": "Comm", "amount": 0.5}, {"desc": "Revolut", "amount": 1000}, {"desc": "Comm", "amount": 0.5}, {"desc": "Grottolo", "amount": 33.16}, {"desc": "Tasse", "amount": 1899.99}, {"desc": "Benzina", "amount": 100}, {"desc": "Comm", "amount": 0.5}, {"desc": "Mutuo ripresa Trentino", "amount": 660.47}, {"desc": "Benzina", "amount": 100}, {"desc": "Conto cointestato", "amount": 1300}, {"desc": "Rala carta", "amount": 585.6}, {"desc": "Revolut", "amount": 550}, {"desc": "Comm", "amount": 0.5}], "entrate": [{"desc": "Conguaglio", "amount": 8293.36}, {"desc": "Milena", "amount": 170.8}, {"desc": "Gobbi Tarcisio", "amount": 1733.2}, {"desc": "Nardelli", "amount": 792}, {"desc": "Gobbi Cecilia", "amount": 1733.2}, {"desc": "Angelini", "amount": 2318}, {"desc": "Sokol", "amount": 3104.8}, {"desc": "Seatex", "amount": 325}, {"desc": "Dematte", "amount": 6548}, {"desc": "Lorusso", "amount": 2841.6}, {"desc": "Rigo", "amount": 647}], "ritenute": [{"desc": "Ritenuta Gobbi", "amount": 156.27}, {"desc": "Ritenuta Nardelli", "amount": 71.41}, {"desc": "Ritenuta Gobbi", "amount": 156.27}, {"desc": "Ritenuta Sokol", "amount": 279.94}, {"desc": "Ritenuta Dematte", "amount": 590.39}, {"desc": "Ritenuta Lorusso", "amount": 256.21}]}, "FEBBRAIO": {"label": "Febbraio", "uscite_tot": 49839.2, "entrate_tot": 36238.8, "liquidita": -11126.57, "profitto": -13600.4, "ritenute_tot": 4777.91, "uscite": [{"desc": "Righi", "amount": 2088.65}, {"desc": "Righi", "amount": 151.48}, {"desc": "Tosi", "amount": 13035.62}, {"desc": "Righi", "amount": 340.33}, {"desc": "Roverplastik", "amount": 410.85}, {"desc": "Roverplastik", "amount": 20.42}, {"desc": "Roverplastik", "amount": 2129.77}, {"desc": "Roverplastik", "amount": 6.61}, {"desc": "Roverplastik", "amount": 400.51}, {"desc": "Trasporti", "amount": 384.3}, {"desc": "Roverplastik", "amount": 1311.46}, {"desc": "Flessya", "amount": 3197.96}, {"desc": "Tosi", "amount": 3361.97}, {"desc": "Castelli", "amount": 2880.87}, {"desc": "Tasse", "amount": 458.26}, {"desc": "Revolut", "amount": 1000}, {"desc": "Comm", "amount": 0.5}, {"desc": "Omar", "amount": 244}, {"desc": "Bon. Tosi", "amount": 6632.41}, {"desc": "Comm", "amount": 0.5}, {"desc": "Andrea", "amount": 1250}, {"desc": "Benzina", "amount": 30}, {"desc": "Sms", "amount": 0.12}, {"desc": "CC", "amount": 204.27}, {"desc": "Conto cointestato", "amount": 2100}, {"desc": "Margoni", "amount": 2178.52}, {"desc": "Conto cointestato", "amount": 550}, {"desc": "Rala Carta", "amount": 483.12}, {"desc": "Arcomotor", "amount": 618.78}, {"desc": "Revolut", "amount": 1000}, {"desc": "Comm", "amount": 0.5}, {"desc": "Benzina", "amount": 100}], "entrate": [{"desc": "Santuliana", "amount": 3021.2}, {"desc": "Manfredi", "amount": 3564}, {"desc": "Rigo", "amount": 4946.4}, {"desc": "Moscatelli", "amount": 1496}, {"desc": "Nardelli", "amount": 1188}, {"desc": "Vivaldi", "amount": 1532.3}, {"desc": "Vivaldi", "amount": 2039.4}, {"desc": "Giorgina", "amount": 4517.7}, {"desc": "Tisi", "amount": 3245}, {"desc": "Debora", "amount": 6914.4}, {"desc": "Vanessa", "amount": 3774.4}], "ritenute": [{"desc": "Ritenuta Santuliana", "amount": 272.4}, {"desc": "Ritenuta Manfredi", "amount": 321.34}, {"desc": "Ritenuta Rigo", "amount": 445.99}, {"desc": "Ritenuta Moscatelli", "amount": 134.89}, {"desc": "Ritenuta Nardelli", "amount": 107.11}, {"desc": "Ritenuta Vivaldi", "amount": 138.16}, {"desc": "Ritenuta Vivaldi", "amount": 183.88}, {"desc": "Ritenuta Giorgina", "amount": 407.33}, {"desc": "Ritenuta Tisi", "amount": 292.58}, {"desc": "Ritenuta Debora", "amount": 623.43}, {"desc": "Ritenuta Vanessa", "amount": 340.31}]}, "MARZO": {"label": "Marzo", "uscite_tot": 33991.39, "entrate_tot": 49556.97, "liquidita": 4439.01, "profitto": 15565.58, "ritenute_tot": 9022.23, "uscite": [{"desc": "Righi", "amount": 2095.87}, {"desc": "Tosi", "amount": 3361.96}, {"desc": "Roverplastik", "amount": 7679.99}, {"desc": "Gasperotti", "amount": 125.15}, {"desc": "Tosi", "amount": 3627.89}, {"desc": "Interessi", "amount": 1976.71}, {"desc": "Conto cointestato", "amount": 700}, {"desc": "Conto cointestato", "amount": 470}, {"desc": "Comm", "amount": 0.5}, {"desc": "Revolut", "amount": 200}, {"desc": "Comm", "amount": 0.5}, {"desc": "Revolut", "amount": 500}, {"desc": "Comm", "amount": 0.5}, {"desc": "Andrea", "amount": 1350}, {"desc": "Conto cointestato", "amount": 400}, {"desc": "Comm", "amount": 0.5}, {"desc": "Benzina", "amount": 100}, {"desc": "Comm", "amount": 0.5}, {"desc": "Sms", "amount": 0.12}, {"desc": "Revolut", "amount": 500}, {"desc": "Comm", "amount": 0.5}, {"desc": "Cacio e Pepe", "amount": 30.9}, {"desc": "CC", "amount": 465.89}, {"desc": "Conto cointestato", "amount": 1800}, {"desc": "Benzina", "amount": 100}, {"desc": "Colorart", "amount": 46.97}, {"desc": "Omar", "amount": 811.3}, {"desc": "Revolut", "amount": 500}, {"desc": "Comm", "amount": 0.5}, {"desc": "Benzina", "amount": 100}, {"desc": "Tasse", "amount": 239.36}, {"desc": "Sud", "amount": 95.8}, {"desc": "Revolut", "amount": 400}, {"desc": "Comm", "amount": 0.5}, {"desc": "Benzina", "amount": 100}, {"desc": "Telepass", "amount": 110.1}, {"desc": "Tasse", "amount": 254.56}, {"desc": "Conto cointestato", "amount": 1100}, {"desc": "Revolut", "amount": 500}, {"desc": "Comm", "amount": 0.5}], "entrate": [{"desc": "Baldo", "amount": 1650}, {"desc": "Chiste Rita", "amount": 3699.2}, {"desc": "Cazzanelli", "amount": 1540}, {"desc": "Boninsegna", "amount": 3699.2}, {"desc": "Moscatelli", "amount": 2244}, {"desc": "Vivian", "amount": 1337.6}, {"desc": "Rosani", "amount": 5506.4}, {"desc": "Cipriani", "amount": 1318.4}, {"desc": "Giorgina", "amount": 2200}, {"desc": "Alessandro", "amount": 770}, {"desc": "Facci", "amount": 917.37}, {"desc": "Nelson", "amount": 1115.4}, {"desc": "Dematte", "amount": 5302.8}, {"desc": "Montano", "amount": 7520}, {"desc": "Petrogalli", "amount": 1672}, {"desc": "Baldo", "amount": 2497}, {"desc": "Fiorello", "amount": 1368}, {"desc": "Gobbi", "amount": 2599.8}, {"desc": "Gobbi", "amount": 2599.8}], "ritenute": [{"desc": "Ritenuta Baldo", "amount": 148.77}, {"desc": "Ritenuta Chiste", "amount": 333.53}, {"desc": "Ritenuta Cazzanelli", "amount": 138.85}, {"desc": "Ritenuta Boninsegna", "amount": 333.53}, {"desc": "Ritenuta Moscatelli", "amount": 202.33}, {"desc": "Ritenuta Vivian", "amount": 120.6}, {"desc": "Ritenuta Rosani", "amount": 496.48}, {"desc": "Ritenuta Cipriani", "amount": 118.87}, {"desc": "Ritenuta Giorgina", "amount": 198.36}, {"desc": "Ritenuta Alessandro", "amount": 69.43}, {"desc": "Ritenuta Facci", "amount": 82.71}, {"desc": "Ritenuta Montano", "amount": 678.03}, {"desc": "Ritenuta Gobbi", "amount": 234.41}, {"desc": "Ritenuta Gobbi", "amount": 234.41}, {"desc": "Ritenuta Dematte", "amount": 478.12}, {"desc": "Ritenuta Petrogalli", "amount": 150.75}, {"desc": "Ritenuta Baldo", "amount": 225.14}]}, "APRILE": {"label": "Aprile", "uscite_tot": 45797.27, "entrate_tot": 46899, "liquidita": 5540.74, "profitto": 1101.73, "ritenute_tot": 13176.43, "uscite": [{"desc": "Tosi", "amount": 3627.88}, {"desc": "Righi", "amount": 773.94}, {"desc": "Roverplastik", "amount": 1900.03}, {"desc": "Roverplastik", "amount": 35.36}, {"desc": "Roverplastik", "amount": 1526.82}, {"desc": "Roverplastik", "amount": 1687.46}, {"desc": "Roverplastik", "amount": 86.36}, {"desc": "Gasperotti", "amount": 3401.09}, {"desc": "Fausto", "amount": 174.46}, {"desc": "Tosi", "amount": 5292}, {"desc": "Trasporti", "amount": 122}, {"desc": "Castelli", "amount": 254.43}, {"desc": "Interessi", "amount": 218.36}, {"desc": "Revolut", "amount": 500}, {"desc": "Comm", "amount": 0.5}, {"desc": "Inps", "amount": 2305.36}, {"desc": "Andrea", "amount": 1800}, {"desc": "Benzina", "amount": 100}, {"desc": "Conto cointestato", "amount": 700}, {"desc": "Benzina", "amount": 20.83}, {"desc": "Conto cointestato", "amount": 2310}, {"desc": "Revolut", "amount": 1900}, {"desc": "Comm", "amount": 0.5}, {"desc": "Arcolegno ver", "amount": 61}, {"desc": "Rala Carta", "amount": 234.24}, {"desc": "Finestrapiu", "amount": 90.16}, {"desc": "Comm", "amount": 0.5}, {"desc": "Tosi serramenti", "amount": 2000}, {"desc": "Comm", "amount": 0.5}, {"desc": "CC", "amount": 157.88}, {"desc": "Benzina", "amount": 100}, {"desc": "Tasse", "amount": 253.87}, {"desc": "Tasse", "amount": 6.25}, {"desc": "Ferrari", "amount": 393.13}, {"desc": "Benzina", "amount": 100}, {"desc": "Benzina", "amount": 100}, {"desc": "Rpressa Trentino", "amount": 653.41}, {"desc": "Revolut", "amount": 2700}, {"desc": "Comm", "amount": 0.5}, {"desc": "Benzina", "amount": 100}, {"desc": "Iva", "amount": 462.01}, {"desc": "Theni", "amount": 554.7}, {"desc": "Comm", "amount": 0.5}, {"desc": "Theni", "amount": 742.5}, {"desc": "Comm", "amount": 0.5}, {"desc": "Conto cointestato", "amount": 3850}, {"desc": "Rala Carta", "amount": 344.04}], "entrate": [{"desc": "Manganelli", "amount": 1326}, {"desc": "Vivaldi", "amount": 1326}, {"desc": "Aaron", "amount": 825.2}, {"desc": "Manfredi", "amount": 5346}, {"desc": "Petrogalli", "amount": 2508}, {"desc": "Marina", "amount": 1601.6}, {"desc": "Giorgina", "amount": 3300}, {"desc": "Vanessa", "amount": 5364.6}, {"desc": "Leoni", "amount": 4994}, {"desc": "Luisa", "amount": 6025.2}, {"desc": "Raffaele", "amount": 3910.8}, {"desc": "Debora", "amount": 10371.6}], "ritenute": [{"desc": "Ritenuta Manfredi", "amount": 482.02}, {"desc": "Ritenuta Petrogalli", "amount": 226.13}, {"desc": "Ritenuta Marina", "amount": 144.41}, {"desc": "Ritenuta Vivaldi", "amount": 119.56}, {"desc": "Ritenuta Vivaldi", "amount": 119.56}, {"desc": "Ritenuta Raffaele", "amount": 352.61}, {"desc": "Ritenuta Giorgina", "amount": 297.54}, {"desc": "Ritenuta Luisa", "amount": 543.26}, {"desc": "Ritenuta Vanessa", "amount": 483.69}, {"desc": "Ritenuta Leoni", "amount": 450.28}, {"desc": "Ritenuta Debora", "amount": 935.14}]}, "MAGGIO": {"label": "Maggio", "uscite_tot": 49343.28, "entrate_tot": 51389.25, "liquidita": 7586.71, "profitto": 2045.97, "ritenute_tot": 16697.78, "uscite": [{"desc": "Inps", "amount": 3530.94}, {"desc": "Tosi", "amount": 5291.99}, {"desc": "Righi", "amount": 5707.36}, {"desc": "Roverplastik", "amount": 622.37}, {"desc": "Roverplastik", "amount": 2105.48}, {"desc": "Roverplastik", "amount": 1671.31}, {"desc": "Tosi Cerana-Cipriani", "amount": 6929.79}, {"desc": "Gasperotti", "amount": 5531.98}, {"desc": "Castelli", "amount": 1019.39}, {"desc": "Tosi", "amount": 2035.62}, {"desc": "Comm", "amount": 0.5}, {"desc": "Mac", "amount": 40}, {"desc": "Benzina", "amount": 100}, {"desc": "Andrea", "amount": 1425}, {"desc": "Elisa", "amount": 950}, {"desc": "Sms", "amount": 0.12}, {"desc": "Marenga", "amount": 14}, {"desc": "Benzina", "amount": 100}, {"desc": "Storno Aaron", "amount": 825.2}, {"desc": "Comm", "amount": 0.5}, {"desc": "CC", "amount": 903.14}, {"desc": "Essepi", "amount": 5706.44}, {"desc": "Benzina", "amount": 100}, {"desc": "Kiwi", "amount": 66.5}, {"desc": "Ass furgone", "amount": 866}, {"desc": "Benzina", "amount": 100}, {"desc": "Bauexpert", "amount": 21.52}, {"desc": "Bertoldo", "amount": 19}, {"desc": "Benzina", "amount": 120.28}, {"desc": "Pingu", "amount": 17.5}], "entrate": [{"desc": "Stefano", "amount": 4714.8}, {"desc": "Musumeci", "amount": 1630.4}, {"desc": "Ivan Scant", "amount": 6809.6}, {"desc": "Rigo", "amount": 7419.6}, {"desc": "Setti", "amount": 3295.6}, {"desc": "Aaron", "amount": 825.2}, {"desc": "Jacopo Scant", "amount": 7427.2}, {"desc": "Aaron", "amount": 1237.8}, {"desc": "Pace", "amount": 9138.6}, {"desc": "Briccio", "amount": 2710.45}, {"desc": "Dilisi", "amount": 2196}, {"desc": "Cipriani", "amount": 1977.6}, {"desc": "Nardelli", "amount": 2006.4}], "ritenute": [{"desc": "Ritenuta Rigo", "amount": 668.98}, {"desc": "Ritenuta Musumeci", "amount": 147}, {"desc": "Ritenuta Scantamburlo", "amount": 613.95}, {"desc": "Ritenuta Aaron", "amount": 74.4}, {"desc": "Ritenuta Setti", "amount": 297.14}, {"desc": "Ritenuta Stefano", "amount": 425.1}, {"desc": "Ritenuta Aaron", "amount": 111.6}, {"desc": "Ritenuta Nardelli", "amount": 180.9}, {"desc": "Ritenuta Cipriani", "amount": 178.31}, {"desc": "Ritenuta Pace", "amount": 823.97}]}, "GIUGNO": {"label": "Giugno", "uscite_tot": 17628.72, "entrate_tot": 26079.02, "liquidita": 16037.01, "profitto": 8450.3, "ritenute_tot": 20219.13, "uscite": [{"desc": "Tosi Cerana-Cipriani", "amount": 6929.79}, {"desc": "Righi", "amount": 3385.05}, {"desc": "Roverplastik", "amount": 1536.05}, {"desc": "Roverplastik", "amount": 267.58}, {"desc": "Roverplastik", "amount": 45.25}, {"desc": "Tosi Rigo-Setti-Nardelli", "amount": 4153}, {"desc": "Gasperotti - Aaron", "amount": 1312}], "entrate": [{"desc": "Cazzanelli", "amount": 2310}, {"desc": "Marlene", "amount": 2195}, {"desc": "Facci", "amount": 1028.5}, {"desc": "Alessandro", "amount": 880}, {"desc": "Rosani", "amount": 8000}, {"desc": "Fiorello", "amount": 2088}, {"desc": "Manganelli", "amount": 3967}, {"desc": "Marina", "amount": 2040}, {"desc": "Cipriani", "amount": 2145}, {"desc": "Del Viscovo", "amount": 839.92}, {"desc": "Sgrott", "amount": 585.6}], "ritenute": []}, "LUGLIO": {"label": "Luglio", "uscite_tot": 4618.88, "entrate_tot": 0, "liquidita": 11418.13, "profitto": -4618.88, "ritenute_tot": 20219.13, "uscite": [{"desc": "Iva", "amount": 465.88}, {"desc": "Tosi Rigo-Setti-Nardelli", "amount": 4153}], "entrate": [], "ritenute": []}, "AGOSTO": {"label": "Agosto", "uscite_tot": 3432.96, "entrate_tot": 0, "liquidita": 7985.17, "profitto": -3432.96, "ritenute_tot": 20219.13, "uscite": [{"desc": "Tasse", "amount": 955.15}, {"desc": "Inps", "amount": 2260.68}, {"desc": "Inps", "amount": 217.13}], "entrate": [], "ritenute": []}, "SETTEMBRE": {"label": "Settembre", "uscite_tot": 0, "entrate_tot": 0, "liquidita": 7985.17, "profitto": 0, "ritenute_tot": 20219.13, "uscite": [], "entrate": [], "ritenute": []}, "OTTOBRE": {"label": "Ottobre", "uscite_tot": 469.75, "entrate_tot": 0, "liquidita": 7515.42, "profitto": -469.75, "ritenute_tot": 20219.13, "uscite": [{"desc": "Iva", "amount": 469.75}], "entrate": [], "ritenute": []}, "NOVEMBRE": {"label": "Novembre", "uscite_tot": 10942.67, "entrate_tot": 0, "liquidita": -3427.25, "profitto": -10942.67, "ritenute_tot": 20219.13, "uscite": [{"desc": "Tasse", "amount": 963.39}, {"desc": "Inps", "amount": 2479.28}, {"desc": "Bonifico mensile", "amount": 6000}, {"desc": "Andrea", "amount": 1500}], "entrate": [], "ritenute": []}, "DICEMBRE": {"label": "Dicembre", "uscite_tot": 9800, "entrate_tot": 0, "liquidita": -13227.25, "profitto": -9800, "ritenute_tot": 20219.13, "uscite": [{"desc": "Mutuo prov.", "amount": 2300}, {"desc": "Bonifico mensile", "amount": 6000}, {"desc": "Andrea", "amount": 1500}], "entrate": [], "ritenute": []}}, "vendite_headers": ["CLIENTE", "TOTALE ", "TOSI", "GASPEROTTI", "INTERNORM/LEGNO", "CASTELLI", "ROVERPLASTIK", "FALSI", "BANCALINI", "TRASPORTO", "POSATORI", "SMALTIMENTO", "PORTE", "VARIE", "1 ACCONTO", "2 ACCONTO", "3 ACCONTO", "RIMANENZA", "GUADAGNO"], "vendite_rows": [{"CLIENTE": "PACE STEFANIA", "TOTALE ": 12652.69, "INTERNORM/LEGNO": 4413.7, "1 ACCONTO": 5000, "RIMANENZA": 7652.69, "GUADAGNO": 8238.99}, {"CLIENTE": "LORUSSO", "TOTALE ": 2400, "GASPEROTTI": 2785, "RIMANENZA": 2400, "GUADAGNO": -385}, {"CLIENTE": "FACCI", "TOTALE ": 793.25, "1 ACCONTO": 670, "RIMANENZA": 123.25, "GUADAGNO": 793.25}, {"CLIENTE": "DEMATTE", "TOTALE ": 18800, "GASPEROTTI": 1090.2, "CASTELLI": 1236, "ROVERPLASTIK": 1074.97, "1 ACCONTO": 7720, "2 ACCONTO": 5500, "3 ACCONTO": 4400, "RIMANENZA": 1180, "GUADAGNO": 15398.83}, {"CLIENTE": "SOKOL", "TOTALE ": 2600, "RIMANENZA": 2600, "GUADAGNO": 2600}, {"CLIENTE": "RIGO IMBOTTE", "TOTALE ": 550, "TOSI": 436, "RIMANENZA": 550, "GUADAGNO": 114}, {"CLIENTE": "TISI", "TOTALE ": 4750, "PORTE": 2581, "1 ACCONTO": 1800, "RIMANENZA": 2950, "GUADAGNO": 2169}, {"CLIENTE": "CHISTÈ ", "TOTALE ": 10300, "TOSI": 5702.32, "1 ACCONTO": 4100, "RIMANENZA": 6200, "GUADAGNO": 4597.68}, {"CLIENTE": "ANGELINI", "TOTALE ": 1900, "RIMANENZA": 1900, "GUADAGNO": 1900}, {"CLIENTE": "GOBBI", "TOTALE ": 7300, "TOSI": 4508.12, "POSATORI": 300, "1 ACCONTO": 2920, "RIMANENZA": 4380, "GUADAGNO": 2491.88}, {"CLIENTE": "SANTULIANA", "TOTALE ": 6400, "1 ACCONTO": 2500, "RIMANENZA": 3900, "GUADAGNO": 6400}, {"CLIENTE": "NARDELLI porte", "TOTALE ": 1800, "PORTE": 987.01, "1 ACCONTO": 720, "RIMANENZA": 1080, "GUADAGNO": 812.99}, {"CLIENTE": "SETTI portoncino", "TOTALE ": 2776, "TOSI": 1226.62, "RIMANENZA": 2776, "GUADAGNO": 1549.38}, {"CLIENTE": "MARIKA porte", "TOTALE ": 1690, "RIMANENZA": 1690, "GUADAGNO": 1690}, {"CLIENTE": "LORUSSO", "TOTALE ": 670, "TOSI": 347, "RIMANENZA": 670, "GUADAGNO": 323}, {"CLIENTE": "OMAR", "TOTALE ": 600, "TOSI": 136.5, "RIMANENZA": 600, "GUADAGNO": 463.5}, {"CLIENTE": "RIGO", "TOTALE ": 10500, "1 ACCONTO": 4200, "RIMANENZA": 6300, "GUADAGNO": 10500}, {"CLIENTE": "MANFREDI", "TOTALE ": 7500, "1 ACCONTO": 3000, "RIMANENZA": 4500, "GUADAGNO": 7500}, {"CLIENTE": "MANGANELLI", "TOTALE ": 6845, "ROVERPLASTIK": 2532.69, "RIMANENZA": 6845, "GUADAGNO": 4312.31}, {"CLIENTE": "VIVALDI", "TOTALE ": 5410, "ROVERPLASTIK": 3709.69, "RIMANENZA": 5410, "GUADAGNO": 1700.31}, {"CLIENTE": "ROSANI", "TOTALE ": 11500, "1 ACCONTO": 4600, "RIMANENZA": 6900, "GUADAGNO": 11500}, {"CLIENTE": "VANESSA", "TOTALE ": 8000, "1 ACCONTO": 3200, "RIMANENZA": 4800, "GUADAGNO": 8000}, {"CLIENTE": "DEBORA ", "TOTALE ": 14700, "1 ACCONTO": 5880, "RIMANENZA": 8820, "GUADAGNO": 14700}, {"CLIENTE": "MONTANO M.", "TOTALE ": 16000, "1 ACCONTO": 6400, "RIMANENZA": 9600, "GUADAGNO": 16000}, {"CLIENTE": "MOSCATELLI", "TOTALE ": 3400, "ROVERPLASTIK": 1469.94, "1 ACCONTO": 1360, "RIMANENZA": 2040, "GUADAGNO": 1930.06}, {"CLIENTE": "ALESSANDRO TRAMBILENO", "TOTALE ": 1760, "1 ACCONTO": 700, "RIMANENZA": 1060, "GUADAGNO": 1760}, {"CLIENTE": "NARDELLI PORTONCINO", "TOTALE ": 2800, "1 ACCONTO": 1120, "RIMANENZA": 1680, "GUADAGNO": 2800}, {"CLIENTE": "GIORGINA PORTE", "TOTALE ": 5000, "1 ACCONTO": 2000, "RIMANENZA": 3000, "GUADAGNO": 5000}, {"CLIENTE": "CAZZANELLI", "TOTALE ": 3500, "1 ACCONTO": 1400, "RIMANENZA": 2100, "GUADAGNO": 3500}, {"CLIENTE": "BALDO", "TOTALE ": 3771.64, "1 ACCONTO": 1500, "RIMANENZA": 2271.64, "GUADAGNO": 3771.64}, {"CLIENTE": "CIPRIANI", "TOTALE ": 4750, "TOSI": 834, "1 ACCONTO": 1120, "2 ACCONTO": 1680, "RIMANENZA": 1950, "GUADAGNO": 3916}, {"CLIENTE": "PETROGALLI", "TOTALE ": 3800, "1 ACCONTO": 1520, "RIMANENZA": 2280, "GUADAGNO": 3800}, {"CLIENTE": "FIORELLO", "TOTALE ": 3000, "TOSI": 1737.56, "1 ACCONTO": 1200, "RIMANENZA": 1800, "GUADAGNO": 1262.44}, {"CLIENTE": "MANGANELLI", "TOTALE ": 5700, "TOSI": 2406.3, "1 ACCONTO": 2280, "RIMANENZA": 3420, "GUADAGNO": 3293.7}, {"CLIENTE": "LEONI", "TOTALE ": 4540, "1 ACCONTO": 1820, "RIMANENZA": 2720, "GUADAGNO": 4540}, {"CLIENTE": "MARINA", "TOTALE ": 3400, "GASPEROTTI": 2061.6, "1 ACCONTO": 1360, "RIMANENZA": 2040, "GUADAGNO": 1338.4}, {"CLIENTE": "AARON", "TOTALE ": 1750, "GASPEROTTI": 1075.8, "1 ACCONTO": 700, "RIMANENZA": 1050, "GUADAGNO": 674.2}, {"CLIENTE": "LUISA", "TOTALE ": 12840, "TOSI": 3682.55, "1 ACCONTO": 5100, "RIMANENZA": 7740, "GUADAGNO": 9157.45}, {"CLIENTE": "RAFFAELE", "TOTALE ": 8298, "1 ACCONTO": 3300, "RIMANENZA": 4998, "GUADAGNO": 8298}, {"CLIENTE": "JACOPO 1 ", "TOTALE ": 15800, "1 ACCONTO": 6320, "RIMANENZA": 9480, "GUADAGNO": 15800}, {"CLIENTE": "JACOPO 2", "TOTALE ": 14500, "TOSI": 7728.74, "1 ACCONTO": 5800, "RIMANENZA": 8700, "GUADAGNO": 6771.26}, {"CLIENTE": "CHISTÈ ", "TOSI": 402.25, "RIMANENZA": 0, "GUADAGNO": -402.25}, {"CLIENTE": "MUSUMECI", "TOTALE ": 3400, "1 ACCONTO": 1360, "RIMANENZA": 2040, "GUADAGNO": 3400}, {"CLIENTE": "MARLENE", "TOTALE ": 4680, "TOSI": 2337.07, "1 ACCONTO": 1870, "RIMANENZA": 2810, "GUADAGNO": 2342.93}, {"CLIENTE": "DEL VISCOVO", "TOSI": 333.75, "RIMANENZA": 0, "GUADAGNO": -333.75}, {"CLIENTE": "BRICCIO", "TOSI": 2837.72, "1 ACCONTO": 2320, "RIMANENZA": -2320, "GUADAGNO": -2837.72}, {"CLIENTE": "LUANA", "TOSI": 617.95, "RIMANENZA": 0, "GUADAGNO": -617.95}]};
+
+const MONTH_KEYS = ["GENNAIO","FEBBRAIO","MARZO","APRILE","MAGGIO","GIUGNO","LUGLIO","AGOSTO","SETTEMBRE","OTTOBRE","NOVEMBRE","DICEMBRE"];
+let currentMonth = "GENNAIO";
+let mainChart = null;
+
+function fmt(n){
+  n = Number(n)||0;
+  return n.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* ---------- tab switching ---------- */
+document.querySelectorAll('nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='dashboard') renderDashboard();
+  });
+});
+
+/* ---------- computations ---------- */
+function monthTotals(key){
+  const m = DATA.months[key];
+  const usciteDirette = m.uscite.reduce((s,x)=>s+Number(x.amount||0),0);
+  const ritenute = m.ritenute.reduce((s,x)=>s+Number(x.amount||0),0);
+  const entrate = m.entrate.reduce((s,x)=>s+Number(x.amount||0),0);
+  const uscite_tot = usciteDirette + ritenute;
+  const variazione = entrate - uscite_tot;
+  return {usciteDirette, ritenute, entrate, uscite_tot, variazione};
+}
+
+/* ---------- DASHBOARD ---------- */
+function renderDashboard(){
+  const labels = MONTH_KEYS.map(k=>DATA.months[k].label.slice(0,3));
+  const entrateArr = [], usciteArr = [], varArr = [];
+  let totEntrate=0, totUscite=0, totVar=0;
+  MONTH_KEYS.forEach(k=>{
+    const t = monthTotals(k);
+    entrateArr.push(t.entrate);
+    usciteArr.push(-t.uscite_tot);
+    varArr.push(t.variazione);
+    totEntrate += t.entrate; totUscite += t.uscite_tot; totVar += t.variazione;
+  });
+
+  // KPIs
+  const kpis = document.getElementById('dashKpis');
+  kpis.innerHTML = `
+    <div class="kpi pos"><div class="lbl">Entrate 2026</div><div class="val">${fmt(totEntrate)}</div></div>
+    <div class="kpi negv"><div class="lbl">Uscite 2026</div><div class="val">${fmt(-totUscite)}</div></div>
+    <div class="kpi ${totVar>=0?'pos':'negv'}"><div class="lbl">Variazione saldo</div><div class="val">${fmt(totVar)}</div></div>
+  `;
+
+  // chart
+  const ctx = document.getElementById('chartMain');
+  if(mainChart) mainChart.destroy();
+  mainChart = new Chart(ctx, {
+    data:{
+      labels,
+      datasets:[
+        {type:'bar', label:'Entrate', data:entrateArr, backgroundColor:'#2E8B7A', order:2, yAxisID:'y'},
+        {type:'bar', label:'Uscite', data:usciteArr, backgroundColor:'#D9534F', order:2, yAxisID:'y'},
+        {type:'line', label:'Variazione saldo', data:varArr, borderColor:'#1F3864', backgroundColor:'#1F3864',
+         tension:0, pointRadius:4, pointBackgroundColor:'#1F3864', order:1, yAxisID:'y1'}
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      plugins:{ legend:{position:'bottom'},
+        tooltip:{callbacks:{label:(c)=> c.dataset.label+': '+fmt(c.parsed.y)}} },
+      scales:{
+        y:{ position:'left', ticks:{ callback:v=>fmt(v) } },
+        y1:{ position:'right', grid:{drawOnChartArea:false}, ticks:{ callback:v=>fmt(v) } }
+      }
+    }
+  });
+
+  // table
+  let html = '<table><thead><tr><th></th>';
+  MONTH_KEYS.forEach(k=>html += `<th>${DATA.months[k].label.slice(0,3)}</th>`);
+  html += '<th>Totale</th></tr></thead><tbody>';
+
+  function row(label, arr, tot, isTotal){
+    let r = `<tr class="${isTotal?'total-row':''}"><td class="label-col">${label}</td>`;
+    arr.forEach(v=> r += `<td class="${v<0?'neg':''}">${fmt(v)}</td>`);
+    r += `<td class="${tot<0?'neg':''}">${fmt(tot)}</td></tr>`;
+    return r;
+  }
+  html += row('Entrate', entrateArr, totEntrate);
+  html += row('Uscite', usciteArr, -totUscite);
+  html += row('Variazione saldo', varArr, totVar, true);
+  html += '</tbody></table>';
+  document.getElementById('dashTableWrap').innerHTML = html;
+}
+
+/* ---------- MOVIMENTI ---------- */
+function renderMonthTabs(){
+  const wrap = document.getElementById('monthTabs');
+  wrap.innerHTML = '';
+  MONTH_KEYS.forEach(k=>{
+    const b = document.createElement('button');
+    b.textContent = DATA.months[k].label;
+    if(k===currentMonth) b.classList.add('active');
+    b.addEventListener('click', ()=>{ currentMonth=k; renderMovimenti(); });
+    wrap.appendChild(b);
+  });
+}
+
+function renderMovimenti(){
+  renderMonthTabs();
+  const m = DATA.months[currentMonth];
+  const t = monthTotals(currentMonth);
+
+  document.getElementById('movKpis').innerHTML = `
+    <div class="kpi pos"><div class="lbl">Entrate</div><div class="val">${fmt(t.entrate)}</div></div>
+    <div class="kpi negv"><div class="lbl">Uscite (incl. ritenute)</div><div class="val">${fmt(-t.uscite_tot)}</div></div>
+    <div class="kpi ${t.variazione>=0?'pos':'negv'}"><div class="lbl">Variazione saldo</div><div class="val">${fmt(t.variazione)}</div></div>
+  `;
+
+  function list(items, negative, kind){
+    if(!items.length) return '<div class="empty-note">Nessuna voce.</div>';
+    let h = '<table><tbody>';
+    items.forEach((it,idx)=>{
+      h += `<tr><td>${it.desc}</td><td class="${negative?'neg':''}">${fmt(negative?-it.amount:it.amount)}</td>`
+         + `<td class="del-col"><button type="button" class="del-btn" data-kind="${kind}" data-idx="${idx}" title="Elimina">&times;</button></td></tr>`;
+    });
+    h += '</tbody></table>';
+    return h;
+  }
+
+  let usciteHtml = '<div class="sublabel">Uscite dirette</div>' + list(m.uscite, true, 'uscite');
+  usciteHtml += '<div class="sublabel">Ritenute</div>' + list(m.ritenute, true, 'ritenute');
+  document.getElementById('usciteList').innerHTML = usciteHtml;
+  document.getElementById('entrateList').innerHTML = list(m.entrate, false, 'entrate');
+
+  document.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const kind = btn.dataset.kind;
+      const idx = parseInt(btn.dataset.idx, 10);
+      const removed = DATA.months[currentMonth][kind].splice(idx, 1)[0];
+      renderMovimenti();
+      renderDashboard();
+      toast('Eliminato: ' + (removed ? removed.desc : ''));
+    });
+  });
+}
+
+document.getElementById('formUscita').addEventListener('submit', e=>{
+  e.preventDefault();
+  const f = e.target;
+  const desc = f.desc.value.trim();
+  const amount = parseFloat(f.amount.value);
+  if(!desc || isNaN(amount)) return;
+  const m = DATA.months[currentMonth];
+  if(f.kind.value === 'ritenuta') m.ritenute.push({desc, amount});
+  else m.uscite.push({desc, amount});
+  f.reset();
+  renderMovimenti();
+  toast('Voce aggiunta a ' + DATA.months[currentMonth].label);
+});
+
+document.getElementById('formEntrata').addEventListener('submit', e=>{
+  e.preventDefault();
+  const f = e.target;
+  const desc = f.desc.value.trim();
+  const amount = parseFloat(f.amount.value);
+  if(!desc || isNaN(amount)) return;
+  DATA.months[currentMonth].entrate.push({desc, amount});
+  f.reset();
+  renderMovimenti();
+  toast('Entrata aggiunta a ' + DATA.months[currentMonth].label);
+});
+
+/* ---------- VENDITE ---------- */
+function renderVendite(){
+  const headers = DATA.vendite_headers;
+  const rows = DATA.vendite_rows;
+  let totale = 0;
+  rows.forEach(r=> totale += Number(r['TOTALE ']||0));
+  const totGuadagno = rows.reduce((s,r)=>s+Number(r['GUADAGNO']||0),0);
+
+  document.getElementById('venditeKpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Clienti</div><div class="val">${rows.length}</div></div>
+    <div class="kpi pos"><div class="lbl">Totale vendite</div><div class="val">${fmt(totale)}</div></div>
+    <div class="kpi ${totGuadagno>=0?'pos':'negv'}"><div class="lbl">Guadagno totale</div><div class="val">${fmt(totGuadagno)}</div></div>
+  `;
+
+  let html = '<table><thead><tr>';
+  headers.forEach(h=> html += `<th>${h.trim()}</th>`);
+  html += '</tr></thead><tbody>';
+  rows.forEach(r=>{
+    html += '<tr>';
+    headers.forEach((h,i)=>{
+      const v = r[h];
+      if(i===0){ html += `<td class="label-col">${v||''}</td>`; }
+      else{
+        const num = Number(v||0);
+        html += `<td class="${num<0?'neg':''}">${v!=null? fmt(num) : ''}</td>`;
+      }
+    });
+    html += '</tr>';
+  });
+  html += `</tbody></table>`;
+  document.getElementById('venditeTableWrap').innerHTML = html;
+}
+
+document.getElementById('formCliente').addEventListener('submit', e=>{
+  e.preventDefault();
+  const f = e.target;
+  const cliente = f.cliente.value.trim();
+  const totale = parseFloat(f.totale.value);
+  const acconto1 = f.acconto1.value ? parseFloat(f.acconto1.value) : undefined;
+  if(!cliente || isNaN(totale)) return;
+  const row = {"CLIENTE": cliente, "TOTALE ": totale};
+  if(acconto1 !== undefined) row["1 ACCONTO"] = acconto1;
+  row["RIMANENZA"] = totale - (acconto1||0);
+  row["GUADAGNO"] = totale - (acconto1||0);
+  DATA.vendite_rows.push(row);
+  f.reset();
+  renderVendite();
+  toast('Cliente aggiunto');
+});
+
+/* ---------- export / import ---------- */
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(DATA, null, 1)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'cashflow-2026-dati.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Dati esportati');
+});
+
+document.getElementById('importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const parsed = JSON.parse(reader.result);
+      Object.assign(DATA, parsed);
+      renderDashboard(); renderMovimenti(); renderVendite();
+      toast('Dati importati');
+    }catch(err){ toast('File non valido'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+/* ---------- init ---------- */
+renderDashboard();
+renderMovimenti();
+renderVendite();
+</script>
+</body>
+</html>
